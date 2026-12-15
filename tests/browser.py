@@ -11,6 +11,7 @@ with sync_playwright() as pw:
   with h.expect_popup() as win:h.click('#open')
   a=win.value;a.on('pageerror',lambda e:errors.append(str(e)));a.set_viewport_size({'width':1920,'height':1080})
   a.wait_for_selector('canvas',timeout=4000)
+  assert a.locator('canvas').evaluate('''c=>{const d=c.getContext('2d').getImageData(0,0,1800,1800).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]===255&&d[i+1]===255&&d[i+2]===255)n++;return n>500}''')
   assert '연습문제' not in a.inner_text('body')
   h.on('dialog',lambda d:d.accept())
   h.click('[data-tab="1"]');h.fill('#words','가방\nhello');h.click('#set')

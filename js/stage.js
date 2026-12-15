@@ -8,7 +8,7 @@ function wheel(canvas,list){
  ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,900,0,step);ctx.closePath()
  ctx.fillStyle=['#6950d9','#ac99ff','#293b86','#85f2cc','#4f52ac','#e3b5ff'][i%6];ctx.fill()
  ctx.rotate(step/2);ctx.fillStyle=i%2?'#14112d':'#fff';ctx.font='bold '+Math.min(67,Math.floor(3500/n))+'px sans-serif';ctx.textAlign='right';ctx.textBaseline='middle'
- ctx.fillText(p.name+'  '+p.team+'조',870,614);ctx.restore()
+ ctx.fillText(p.name+'  '+p.team+'조',870,0,430);ctx.restore()
  })
 }
 function stage(doc,p){
@@ -39,8 +39,8 @@ function stage(doc,p){
  let canvas=el.querySelector('canvas')
  if(canvas){
  wheel(canvas,p.list)
- if(p.spin){
- let a=canvas.animate([{transform:'rotate(0deg)'},{transform:'rotate('+angle(p.spin.i,n)+'deg)'}],{duration:4200,easing:'cubic-bezier(.12,.68,.16,1)',fill:'forwards'})
+ if(p.spin&&p.picked){canvas.style.transform="rotate("+angle(p.spin.i,n)+"deg)"}else if(p.spin){
+ let a=canvas.animate([{transform:'rotate(0deg)'},{transform:'rotate('+angle(p.spin.i,n)+'deg)'}],{duration:3900,easing:'cubic-bezier(.12,.68,.16,1)',fill:'forwards'})
  a.currentTime=Math.max(0,Date.now()-p.spin.at)
  }}
  let grid=el.querySelector('.grid');if(grid)grid.scrollTop=grid.scrollHeight

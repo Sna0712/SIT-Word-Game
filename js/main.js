@@ -63,8 +63,8 @@ $('draw').onclick=()=>{
  $('guess').value='';s.current=null;s.until=0;s.view='wheel';spin={list,i,at:Date.now()};lock=true;render()
  for(let k=0;k<28;k++)song(490+k*9,.07,.055*k+.0035*k*k)
  setTimeout(()=>{
- spin=null;s.current=list[i];if(!s.drawn.includes(s.current.id))s.drawn.push(s.current.id)
- log('추첨 · '+label(s.current));cheer();render()
+ s.current=list[i];if(!s.drawn.includes(s.current.id))s.drawn.push(s.current.id)
+ log('추첨 · '+label(s.current));cheer();render();spin=null
  setTimeout(()=>{s.view='board';s.until=s.seconds?Date.now()+1000*s.seconds:0;lock=false;render();$('guess').focus()},2000)
  },4250)
 }
