@@ -7,3 +7,5 @@
 .grid>*{flex-shrink:0}.grid .eyebrow{position:sticky;top:0;background:#201d42;padding:.25cqw 1.4cqw;border-radius:1cqw;z-index:1}
 .grid .tiles:first-of-type{margin-top:auto}
 @media(min-width:961px) and (max-height:850px){header{padding:8px 3%}main{margin-top:12px;margin-bottom:5px}nav{padding:7px}aside{padding:17px}hr{margin:12px 0}footer{gap:4px}}
+
+.controls{margin:8px 0 12px}.controls select{flex:1;font-size:14px}#draw{width:100%;margin-top:18px;color:#ccbfff;background:#26223d;border-color:#554986}#draw:hover:not(:disabled){background:#473e70}#guessform input{width:100%;font-size:17px}#submit{font-size:16px;padding:13px 18px}#status{min-height:28px}

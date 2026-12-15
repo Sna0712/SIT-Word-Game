@@ -10,10 +10,24 @@ with sync_playwright() as pw:
   h.wait_for_timeout(550);h.screenshot(path='/tmp/host.png')
   with h.expect_popup() as win:h.click('#open')
   a=win.value;a.on('pageerror',lambda e:errors.append(str(e)));a.set_viewport_size({'width':1920,'height':1080})
-  a.wait_for_selector('canvas',timeout=4000)
+  a.wait_for_selector('.tile')
+  h.on('dialog',lambda d:d.accept())
+  assert h.is_enabled('#guess')
+  h.fill('#guess','연습문자');h.click('#submit')
+  h.wait_for_function("!document.querySelector('#guess').disabled")
+  assert a.locator('.tile.c2').count()==3
+  h.fill('#guess','연습문제');h.click('#submit');a.wait_for_selector('.win')
+  h.click('[data-v="scores"]')
+  a.wait_for_selector('.rank');assert a.get_by_text('0점',exact=True).count()==10
+  h.click('#undo');h.select_option('#team','7')
+  h.fill('#guess','연습문제');h.click('#submit');a.wait_for_selector('.win')
+  assert '7조' in a.inner_text('body')
+  h.click('#undo');h.click('[data-v="scores"]')
+  a.wait_for_selector('.rank');assert a.get_by_text('0점',exact=True).count()==10
+  h.click('[data-v="wheel"]')
+  a.wait_for_selector('canvas' ,timeout=4000)
   assert a.locator('canvas').evaluate('''c=>{const d=c.getContext('2d').getImageData(0,0,1800,1800).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]===255&&d[i+1]===255&&d[i+2]===255)n++;return n>500}''')
   assert '연습문제' not in a.inner_text('body')
-  h.on('dialog',lambda d:d.accept())
   h.click('[data-tab="1"]');h.fill('#words','가방\nhello');h.click('#set')
   h.click('#draw');h.wait_for_timeout(6600)
   assert h.is_enabled('#guess'),errors
@@ -25,7 +39,9 @@ with sync_playwright() as pw:
   h.click('#next');h.reload();assert h.inner_text('#answer')=='hello'
   h.click('[data-tab="0"]');h.fill('#names','김하나,3\n김둘,4');h.click('#replace');assert h.locator('#people .row').count()==2
   h.click('#close');h.click('#config');h.fill('#seconds','1');h.click('#settings')
-  h.click('#draw');h.wait_for_timeout(7700);assert h.is_disabled('#guess')
+  h.click('#draw');h.wait_for_timeout(7700);assert h.is_enabled('#guess') and h.inner_text('#status')=='직접 입력'
+  h.click('#timer');h.wait_for_timeout(1500);assert h.is_enabled('#guess')
+  h.fill('#guess','hello');h.click('#submit');a.wait_for_selector('.win');assert 'hello' in a.inner_text('body')
   assert not errors,errors
   print(url,'PASS',flush=True)
   h.context.close()

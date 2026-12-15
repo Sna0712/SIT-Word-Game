@@ -1,8 +1,9 @@
 const $=id=>document.getElementById(id),key='sit.orbit.v1',channel=typeof BroadcastChannel==='function'?new BroadcastChannel('sit-orbit-v1'):null
 let popup,ac,spin=null,lock=false,undo=null,tab=0,noticeTimer
-function fresh(){return {version:1,people:Array.from({length:69},(_,i)=>({name:'참가'+String(i+1).padStart(2,'0'),id:uniqueId(),team:i%10+1,off:false})),qs:['연습문제','ORBIT'],q:0,mode:'음절',seconds:0,limit:0,points:5,repeat:false,sound:true,scores:Array(10).fill(0),rows:[],drawn:[],log:[],current:null,until:0,end:'',reward:'',view:'wheel'}}
+function fresh(){return {version:1,people:Array.from({length:69},(_,i)=>({name:'참가'+String(i+1).padStart(2,'0'),id:uniqueId(),team:i%10+1,off:false})),qs:['연습문제','ORBIT'],q:0,mode:'음절',seconds:0,limit:0,points:5,repeat:false,sound:true,scores:Array(10).fill(0),rows:[],drawn:[],log:[],current:null,until:0,end:'',reward:'',view:'board'}}
 let s=fresh()
 try{if(localStorage.getItem(key))s=validate(JSON.parse(localStorage.getItem(key)))}catch{alert('기존 저장 데이터를 읽을 수 없습니다. 저장소 설정을 확인하세요.')}
+if(s.view==='wheel'&&!s.current)s.view='board'
 function notify(t){$('notice').textContent=t;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').textContent='',4200)}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{notify('자동 저장 실패! JSON으로 백업하세요.')}}
 function song(freq,d=.12,delay=0){
@@ -22,16 +23,34 @@ function packet(flip=false,celebrate=true){
 let last
 function display(p){last=p;stage(document,p);if(popup&&!popup.closed&&location.protocol==='file:')stage(popup.document,p);channel?.postMessage(p)}
 if(channel)channel.onmessage=e=>{if(e.data==='ready')channel.postMessage(last||packet())}
+const teamSelect=$('team')
+for(let i=1;i<=10;i++)teamSelect.add(new Option(i+'조',i))
+teamSelect.onchange=()=>{
+ s.current=null;s.manual=Number(teamSelect.value);s.until=0;s.view='board';render();$('guess').focus()
+}
+$('timer').onclick=()=>{
+ if(lock||s.end||!s.seconds)return
+ s.until=s.until?0:Date.now()+s.seconds*1000;s.view='board';render();$('guess').focus()
+}
+function speaker(){return s.current?label(s.current):s.manual?s.manual+'조':'자유 입력'}
 function render(flip=false,celebrate=true){
  if(!flip)save();display(packet(flip,celebrate))
  $('num').textContent='문제 '+(s.q+1)+' / '+s.qs.length
  $('answer').textContent=s.qs[s.q]
  $('info').textContent=s.mode+' · '+target().length+'칸 · '+s.points+'점 · '+(s.seconds?s.seconds+'초':'시간 무제한')
- $('status').textContent=spin?'추첨 중…':s.end|| (s.current?label(s.current):'추첨 가능 '+pool().length+'명')
- $('draw').textContent=spin?'추첨 중…':s.current?'다시 추첨':'룰렛 돌리기'
+ $('status').textContent=spin?'추첨 중…':s.end|| (s.current?label(s.current):'직접 입력')
+ $('draw').textContent=spin?'추첨 중…':(s.current?'다시 추첨':'룰렛 돌리기')+' · '+pool().length+'명'
+ let opt=teamSelect.querySelector('[value="auto"]')
+ if(opt)opt.remove()
+ if(s.current)teamSelect.add(new Option('추첨 · '+label(s.current),'auto'))
+ teamSelect.value=s.current?'auto':String(s.manual||0)
+ teamSelect.disabled=lock||!!s.end
+ $('timer').hidden=!s.seconds||!!s.end
+ $('timer').disabled=lock
+ $('timer').textContent=s.until?'시간 중지':'시간 시작'
  $('sound').textContent=s.sound?'소리 켬':'소리 끔'
  $('draw').disabled=lock||!!s.end||!pool().length
- $('submit').disabled=$('guess').disabled=lock||!s.current||!!s.end
+ $('submit').disabled=$('guess').disabled=lock||!!s.end
  $('undo').disabled=lock||!undo
  $('next').disabled=lock||!s.end||s.q===s.qs.length-1
  $('skip').disabled=lock||s.q===s.qs.length-1
@@ -60,7 +79,7 @@ $('draw').onclick=()=>{
  if(lock||s.end)return
  let list=pool();if(!list.length)return
  let i=randomIndex(list.length)
- $('guess').value='';s.current=null;s.until=0;s.view='wheel';spin={list,i,at:Date.now()};lock=true;render()
+ s.manual=0;s.current=null;s.until=0;s.view='wheel';spin={list,i,at:Date.now()};lock=true;render()
  for(let k=0;k<28;k++)song(490+k*9,.07,.055*k+.0035*k*k)
  setTimeout(()=>{
  s.current=list[i];if(!s.drawn.includes(s.current.id))s.drawn.push(s.current.id)
@@ -69,31 +88,31 @@ $('draw').onclick=()=>{
  },4250)
 }
 function finish(t,reward=''){s.until=0;s.end=t;s.reward=reward;s.current=null;s.view='board';log(t+' '+s.qs[s.q]+' '+reward)}
-function timeout(){if(s.until&&Date.now()>=s.until){log('시간 초과 · '+label(s.current));s.current=null;s.until=0;$('guess').value='';render();notify('시간 초과 · 다음 참가자를 추첨하세요.');song(190);return true}}
+function timeout(){if(s.until&&Date.now()>=s.until){log('시간 초과 · '+speaker());s.current=null;s.manual=0;s.until=0;$('guess').value='';render();notify('시간 초과 · 직접 입력하거나 추첨하세요.');song(190);return true}}
 setInterval(()=>{timeout();$('connected').textContent=popup&&!popup.closed?'● 관객 창 연결됨':'미리보기';$('open').textContent=popup&&!popup.closed?'↗ 관객 창 보기':'↗ 관객 창 열기';document.querySelector('aside .clock').textContent=s.until?Math.ceil((s.until-Date.now())/1000)+'초':''},250)
 $('guessform').onsubmit=e=>{
  e.preventDefault()
- if(lock||timeout()||!s.current||s.end)return
+ if(lock||timeout()||s.end)return
  let g=units($('guess').value,s.mode)
  if(g.length!==target().length)return alert(target().length+'칸에 맞춰 입력하세요.')
- let r=judge(target(),g),p=s.current,win=r.every(x=>x===2)
- undo={current:p,drawn:[...s.drawn],index:s.rows.length,bonus:win?s.points:0}
- s.rows.push({g,r});s.until=0;s.current=null;s.view='board';lock=true
- log(label(p)+' · '+g.join('')+' '+r.map(x=>['⬛','🟨','🟩'][x]).join(''))
+ let r=judge(target(),g),p=s.current,team=p?.team||s.manual||0,who=speaker(),win=r.every(x=>x===2)
+ undo={current:p,manual:s.manual||0,team,timed:!!s.until,index:s.rows.length,bonus:win?s.points:0}
+ s.rows.push({g,r});s.manual=0;s.until=0;s.current=null;s.view='board';lock=true
+ log(who+' · '+g.join('')+' '+r.map(x=>['⬛','🟨','🟩'][x]).join(''))
  $('guess').value='';render(true)
  r.forEach((x,i)=>song([250,440,620][x],.19,.105*i))
  setTimeout(()=>{
- if(win){s.scores[p.team-1]+=s.points;finish('정답!',label(p)+'  +'+s.points+'점');cheer()}
+ if(win){if(team)s.scores[team-1]+=s.points;finish('정답!',team?who+'  +'+s.points+'점':'');cheer()}
  else if(s.limit&&s.rows.length>=s.limit)finish('기회 소진')
- lock=false;render()
+ lock=false;render();if(!s.end)$('guess').focus()
  },500+105*g.length)
 }
 $('undo').onclick=()=>{
- if(!undo||!confirm('직전 판정과 해당 자동 점수를 취소하고 당시 참가자에게 차례를 돌릴까요?'))return
- s.rows.length=undo.index;s.drawn=undo.drawn;s.current=undo.current;s.scores[s.current.team-1]-=undo.bonus;s.end=s.reward='';s.view='board';s.until=s.seconds?Date.now()+s.seconds*1000:0;undo=null;log('판정 취소');render()
+ if(!undo||!confirm('직전 판정과 해당 자동 점수를 취소하고 이전 차례로 돌아갈까요?'))return
+ s.rows.length=undo.index;s.manual=undo.manual;s.current=undo.current;if(undo.team)s.scores[undo.team-1]-=undo.bonus;s.end=s.reward='';s.view='board';s.until=undo.timed&&s.seconds?Date.now()+s.seconds*1000:0;undo=null;log('판정 취소');render()
 }
 $('show').onclick=()=>{if(confirm('관객 화면에 정답을 공개할까요?')){finish('정답 공개');render()}}
-function resetRound(){s.rows=[];s.end=s.reward='';s.current=null;s.until=0;s.view='wheel';undo=null;$('guess').value=''}
+function resetRound(){s.manual=0;s.rows=[];s.end=s.reward='';s.current=null;s.until=0;s.view='board';undo=null;$('guess').value=''}
 function advance(){if(s.q+1<s.qs.length){s.q++;resetRound();render()}}
 $('next').onclick=advance
 $('skip').onclick=()=>{if(confirm('현재 문제를 종료하고 넘어갈까요?')){log('건너뛰기');advance()}}
@@ -107,7 +126,7 @@ function validate(x){
  !['wheel','scores','board'].includes(x.view)||![x.seconds,x.limit,x.points].every(v=>int(v))||
  ![x.drawn,x.log].every(arr=>Array.isArray(arr)&&arr.every(v=>typeof v==='string'))||![x.sound,x.repeat].every(b=>typeof b==='boolean')||
  !['','정답!','기회 소진','정답 공개'].includes(x.end)||typeof x.reward!=='string'||!int(x.until,0,Number.MAX_SAFE_INTEGER)||
- (x.current!==null&&(!ok(x.current)||!x.people.some(p=>p.id===x.current.id)))||(x.until&&!x.current)||!Array.isArray(x.rows))throw Error('게임 백업 형식이 맞지 않습니다.')
+ (x.current!==null&&(!ok(x.current)||!x.people.some(p=>p.id===x.current.id)))||!int(x.manual??0,0,10)||!Array.isArray(x.rows))throw Error('게임 백업 형식이 맞지 않습니다.')
  let a=units(x.qs[x.q],x.mode)
  for(let r of x.rows){if(!Array.isArray(r.g)||r.g.some(c=>typeof c!=='string'||[...c].length!==1))throw Error('잘못된 단어');r.r=judge(a,r.g)}
  return x
@@ -165,13 +184,13 @@ function manage(i){
  act('reset',()=>{if(confirm('명단과 문제를 유지하고 점수, 기록, 추첨 내역을 초기화할까요?')){resetRound();s.q=0;s.drawn=[];s.log=[];s.scores.fill(0);endEdit()}})
  act('erase',()=>{if(confirm('명단과 정답을 포함한 모든 내용을 예시로 되돌릴까요?')){s=fresh();resetRound();endEdit()}})
  }else{
- ed.innerHTML='<p>시간은 당첨자 발표가 끝난 뒤부터 잽니다. 시간 초과 시 차례만 종료됩니다. 시간과 횟수는 0이면 무제한입니다.</p>'+['seconds','limit','points'].map((id,j)=>'<div class="row">'+['개인 제한 시간(초)','문제당 최대 시도','정답 점수'][j]+'<input type="number" min="0" id="'+id+'" value="'+s[id]+'"></div>').join('')+'<label><input type="checkbox" id="repeat" '+(s.repeat?'checked':'')+'> 중복 추첨 허용</label><div class="row"><button id="full">진행자 전체 화면</button><button id="settings" class="save">저장</button></div><p>관객 창은 더블클릭하면 전체 화면으로 전환됩니다.</p>'
+ ed.innerHTML='<p>직접 진행은 시간 시작 버튼으로, 추첨은 당첨자 발표 후 자동으로 시간을 잽니다. 시간 초과 시 차례만 종료됩니다. 시간과 횟수는 0이면 무제한입니다.</p>'+['seconds','limit','points'].map((id,j)=>'<div class="row">'+['개인 제한 시간(초)','문제당 최대 시도','정답 점수'][j]+'<input type="number" min="0" id="'+id+'" value="'+s[id]+'"></div>').join('')+'<label><input type="checkbox" id="repeat" '+(s.repeat?'checked':'')+'> 중복 추첨 허용</label><div class="row"><button id="full">진행자 전체 화면</button><button id="settings" class="save">저장</button></div><p>관객 창은 더블클릭하면 전체 화면으로 전환됩니다.</p>'
  act('full',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
  act('settings',()=>{
  let x={...s,repeat:$('repeat').checked}
  for(let id of ['seconds','limit','points'])x[id]=$(id).valueAsNumber
  if(x.limit&&x.limit<=s.rows.length&&!s.end)throw Error('현재 시도 횟수보다 크게 설정하세요.')
- validate(x);if(x.current&&x.seconds!==s.seconds)x.until=x.seconds?Date.now()+x.seconds*1000:0;s=x;endEdit()
+ validate(x);if((x.current||x.until)&&x.seconds!==s.seconds)x.until=x.seconds?Date.now()+x.seconds*1000:0;s=x;endEdit()
  })
  }
 }

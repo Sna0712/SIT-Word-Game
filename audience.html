@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><title>단어 궤도 • SIT DAY</title><link rel="stylesheet" href="css/game.css?v=3"><body class="aud"><div class="screen" id="screen">진행자 화면 연결 대기 중</div><script src="js/engine.js?v=3"></script><script src="js/stage.js?v=3"></script><script>
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>단어 궤도 • SIT DAY</title><link rel="stylesheet" href="css/game.css?v=4"><body class="aud"><div class="screen" id="screen">진행자 화면 연결 대기 중</div><script src="js/engine.js?v=4"></script><script src="js/stage.js?v=4"></script><script>
 const channel=new BroadcastChannel('sit-orbit-v1')
 channel.onmessage=e=>{if(e.data.view)stage(document,e.data)}
 channel.postMessage('ready')
