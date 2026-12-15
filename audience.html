@@ -1,0 +1,6 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>단어 궤도 • SIT DAY</title><link rel="stylesheet" href="css/game.css"><body class="aud"><div class="screen" id="screen">진행자 화면 연결 대기 중</div><script src="js/engine.js"></script><script src="js/stage.js"></script><script>
+const channel=new BroadcastChannel('sit-orbit-v1')
+channel.onmessage=e=>{if(e.data.view)stage(document,e.data)}
+channel.postMessage('ready')
+document.ondblclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+</script></body></html>
