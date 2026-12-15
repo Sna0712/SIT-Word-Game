@@ -37,6 +37,10 @@ with sync_playwright() as pw:
   assert '정답!' in a.inner_text('body'),errors
   h.click('[data-v="scores"]');assert '5점' in a.inner_text('body')
   h.click('#next');h.reload();assert h.inner_text('#answer')=='hello'
+  a.close()
+  with h.expect_popup() as reopened:h.click('#open')
+  a=reopened.value;a.on('pageerror',lambda e:errors.append(str(e)));a.wait_for_selector('.tile')
+  assert 'hello' not in a.inner_text('body')
   h.click('[data-tab="0"]');h.fill('#names','김하나,3\n김둘,4');h.click('#replace');assert h.locator('#people .row').count()==2
   h.click('#close');h.click('#config');h.fill('#seconds','1');h.click('#settings')
   h.click('#draw');h.wait_for_timeout(7700);assert h.is_enabled('#guess') and h.inner_text('#status')=='직접 입력'
