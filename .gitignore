@@ -1,0 +1,9 @@
+*.json
+*.csv
+!examples/participants_sample.csv
+*.zip
+*.png
+.env*
+private/
+node_modules/
+__pycache__/
