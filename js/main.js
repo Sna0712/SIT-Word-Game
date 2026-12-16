@@ -1,7 +1,8 @@
 const $=id=>document.getElementById(id),key='sit.orbit.v1',channel=typeof BroadcastChannel==='function'?new BroadcastChannel('sit-orbit-v1'):null
 let popup,ac,spin=null,lock=false,undo=null,tab=0,noticeTimer
-function fresh(){return {version:1,people:Array.from({length:69},(_,i)=>({name:'참가'+String(i+1).padStart(2,'0'),id:uniqueId(),team:i%10+1,off:false})),qs:['연습문제','ORBIT'],q:0,mode:'음절',seconds:0,limit:0,points:6,repeat:false,sound:true,scores:Array(10).fill(0),rows:[],drawn:[],log:[],current:null,until:0,end:'',reward:'',view:'board'}}
-function award(attempts){return Math.max(1,6-attempts)}
+const defaultAwards=[60,50,40,30,20,10]
+function fresh(){return {version:1,people:Array.from({length:69},(_,i)=>({name:'참가'+String(i+1).padStart(2,'0'),id:uniqueId(),team:i%10+1,off:false})),qs:['연습문제','ORBIT'],q:0,mode:'음절',seconds:0,limit:0,points:6,awards:defaultAwards.slice(),repeat:false,sound:true,scores:Array(10).fill(0),rows:[],drawn:[],log:[],current:null,until:0,end:'',reward:'',view:'board'}}
+function award(attempts){return s.awards[Math.min(5,attempts)]}
 let s=fresh()
 try{if(localStorage.getItem(key))s=validate(JSON.parse(localStorage.getItem(key)))}catch{alert('기존 저장 데이터를 읽을 수 없습니다. 저장소 설정을 확인하세요.')}
 if(s.view==='wheel'&&!s.current)s.view='board'
@@ -128,6 +129,8 @@ function validate(x){
  ![x.drawn,x.log].every(arr=>Array.isArray(arr)&&arr.every(v=>typeof v==='string'))||![x.sound,x.repeat].every(b=>typeof b==='boolean')||
  !['','정답!','기회 소진','정답 공개'].includes(x.end)||typeof x.reward!=='string'||!int(x.until,0,Number.MAX_SAFE_INTEGER)||
  (x.current!==null&&(!ok(x.current)||!x.people.some(p=>p.id===x.current.id)))||!int(x.manual??0,0,10)||!Array.isArray(x.rows))throw Error('게임 백업 형식이 맞지 않습니다.')
+ if(x.awards===undefined)x.awards=defaultAwards.slice()
+ if(!Array.isArray(x.awards)||x.awards.length!==6||!x.awards.every(v=>int(v)))throw Error('배점은 각 칸에 0~99999 사이의 정수를 입력하세요.')
  let a=units(x.qs[x.q],x.mode)
  for(let r of x.rows){if(!Array.isArray(r.g)||r.g.some(c=>typeof c!=='string'||[...c].length!==1))throw Error('잘못된 단어');r.r=judge(a,r.g)}
  return x
@@ -185,10 +188,11 @@ function manage(i){
  act('reset',()=>{if(confirm('명단과 문제를 유지하고 점수, 기록, 추첨 내역을 초기화할까요?')){resetRound();s.q=0;s.drawn=[];s.log=[];s.scores.fill(0);endEdit()}})
  act('erase',()=>{if(confirm('명단과 정답을 포함한 모든 내용을 예시로 되돌릴까요?')){s=fresh();resetRound();endEdit()}})
  }else{
- ed.innerHTML='<p>직접 진행은 시간 시작 버튼으로, 추첨은 당첨자 발표 후 자동으로 시간을 잽니다. 시간 초과 시 차례만 종료됩니다. 시간과 횟수는 0이면 무제한입니다.</p><p>문제별 배점은 6 → 5 → 4 → 3 → 2 → 1점입니다. 6회부터 1점을 유지합니다.</p>'+['seconds','limit'].map((id,j)=>'<div class="row">'+['개인 제한 시간(초)','문제당 최대 시도'][j]+'<input type="number" min="0" id="'+id+'" value="'+s[id]+'"></div>').join('')+'<label><input type="checkbox" id="repeat" '+(s.repeat?'checked':'')+'> 중복 추첨 허용</label><div class="row"><button id="full">진행자 전체 화면</button><button id="settings" class="save">저장</button></div><p>관객 창은 더블클릭하면 전체 화면으로 전환됩니다.</p>'
+ ed.innerHTML='<p>직접 진행은 시간 시작 버튼으로, 추첨은 당첨자 발표 후 자동으로 시간을 잽니다. 시간 초과 시 차례만 종료됩니다. 시간과 횟수는 0이면 무제한입니다.</p><b>시도별 배점</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">'+s.awards.map((v,i)=>'<label>'+(i===5?'6회 이상':(i+1)+'회')+'<input style="display:block;width:100%;margin-top:5px" type="number" min="0" max="99999" step="1" id="award'+i+'" value="'+v+'"></label>').join('')+'</div><button id="defaults">기본 배점 복원</button><p>저장 후 다음 판정부터 적용됩니다. 이미 받은 점수는 유지됩니다.</p>'+['seconds','limit'].map((id,j)=>'<div class="row">'+['개인 제한 시간(초)','문제당 최대 시도'][j]+'<input type="number" min="0" id="'+id+'" value="'+s[id]+'"></div>').join('')+'<label><input type="checkbox" id="repeat" '+(s.repeat?'checked':'')+'> 중복 추첨 허용</label><div class="row"><button id="full">진행자 전체 화면</button><button id="settings" class="save">저장</button></div><p>관객 창은 더블클릭하면 전체 화면으로 전환됩니다.</p>'
  act('full',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
+ act('defaults',()=>defaultAwards.forEach((v,i)=>$('award'+i).value=v))
  act('settings',()=>{
- let x={...s,repeat:$('repeat').checked}
+ let x={...s,awards:defaultAwards.map((_,i)=>$('award'+i).valueAsNumber),repeat:$('repeat').checked}
  for(let id of ['seconds','limit'])x[id]=$(id).valueAsNumber
  if(x.limit&&x.limit<=s.rows.length&&!s.end)throw Error('현재 시도 횟수보다 크게 설정하세요.')
  validate(x);if((x.current||x.until)&&x.seconds!==s.seconds)x.until=x.seconds?Date.now()+x.seconds*1000:0;s=x;endEdit()

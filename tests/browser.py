@@ -23,7 +23,7 @@ with sync_playwright() as pw:
   a.wait_for_selector('.rank');assert a.get_by_text('0점',exact=True).count()==10
   h.click('#undo');h.select_option('#team','7')
   h.fill('#guess','연습문제');h.click('#submit');a.wait_for_selector('.win')
-  assert '7조' in a.inner_text('body') and '+5점' in a.inner_text('body')
+  assert '7조' in a.inner_text('body') and '+50점' in a.inner_text('body')
   h.click('#undo');h.click('[data-v="scores"]')
   a.wait_for_selector('.rank');assert a.get_by_text('0점',exact=True).count()==10
   h.click('[data-v="wheel"]')
@@ -38,14 +38,16 @@ with sync_playwright() as pw:
   assert a.locator('.c2.tile').count()==1 and a.locator('.c0.tile').count()==1,errors
   h.click('#undo');h.fill('#guess','가방');h.click('#submit');h.wait_for_timeout(1200)
   assert '정답!' in a.inner_text('body'),errors
-  h.click('[data-v="scores"]');assert '6점' in a.inner_text('body')
+  h.click('[data-v="scores"]');assert '60점' in a.inner_text('body')
   h.click('#next');h.reload();assert h.inner_text('#answer')=='hello'
   a.close()
   with h.expect_popup() as reopened:h.click('#open')
   a=reopened.value;a.on('pageerror',lambda e:errors.append(str(e)));a.wait_for_selector('.tile')
   assert 'hello' not in a.inner_text('body')
   h.click('[data-tab="0"]');h.fill('#names','김하나,3\n김둘,4');h.click('#replace');assert h.locator('#people .row').count()==2
-  h.click('#close');h.click('#config');h.fill('#seconds','1');h.click('#settings')
+  h.click('#close');h.click('#config');h.fill('#seconds','1');h.fill('#award0','87');h.click('#settings')
+  assert '87점' in h.inner_text('#info')
+  assert h.evaluate("JSON.parse(localStorage.getItem('sit.orbit.v1')).awards")==[87,50,40,30,20,10]
   h.click('#draw');h.wait_for_timeout(7700);assert h.is_enabled('#guess') and h.inner_text('#status')=='직접 입력'
   h.click('#timer');h.wait_for_timeout(1500);assert h.is_enabled('#guess')
   h.fill('#guess','hello');h.click('#submit');a.wait_for_selector('.win');assert 'hello' in a.inner_text('body')
