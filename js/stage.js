@@ -26,13 +26,16 @@ function stage(doc,p){
  let rows=p.scores.map((score,i)=>({score,i})).sort((a,b)=>b.score-a.score)
  content='<div class="scores">'+rows.map(({score,i})=>'<div class="rank"><small style="font-size:1.6cqw">'+(1+rows.filter(r=>r.score>score).length)+'위</small>'+(i+1)+'조<b>'+score+'점</b></div>').join('')+'</div>'
  }else{
- let used=new Map(),size=Math.min(7.5,92/p.len-.5,31/Math.min(6,1+p.rows.length))
+ let used=new Map(),size=Math.min(7.5,92/p.len-.5,29/Math.min(6,1+p.rows.length))
+ const matched=Array(p.len).fill('')
  let rows=p.rows.map((r,k)=>'<div class="tiles">'+r.g.map((v,j)=>{
+ if(r.r[j]===2 && (!p.flip || k<p.rows.length-1))matched[j]=v
  used.set(v,Math.max(used.get(v)??0,r.r[j]))
  return '<div class="tile c'+r.r[j]+(k===p.rows.length-1&&p.flip?' flip':'')+'" style="animation-delay:'+j*105+'ms">'+esc(v)+'</div>'
  }).join('')+'</div>').join('')
  if(!p.end)rows+='<div class="tiles">'+'<div class="tile"></div>'.repeat(p.len)+'</div>'
- content='<div class="grid" style="--size:'+size+'cqw"><div class="eyebrow">'+esc(p.person? p.person.team+'조  '+p.person.name:'')+' &nbsp; '+p.len+'칸 / '+p.mode+' &nbsp; '+p.rows.length+'회 시도</div>'+rows+'</div><div class="used">'+[...used].map(([v,r])=>'<b class="c'+r+'">'+esc(v)+'</b>').join('')+'</div><div class="legend"><span style="color:#51e4ac">■ 위치 일치</span><span style="color:#ffcc59">■ 다른 위치</span><span>■ 없음 또는 초과</span></div>'
+ const strip=matched.map(v=>'<span'+(v?' class="c2"':'')+'>'+esc(v)+'</span>').join('')
+ content='<div class="board" style="--size:'+size+'cqw"><div class="eyebrow attempt">'+esc(p.person? p.person.team+'조  '+p.person.name:'')+' &nbsp; '+p.len+'칸 / '+p.mode+' &nbsp; '+p.rows.length+'회 시도</div><div class="matched" aria-label="위치까지 맞힌 글자">'+strip+'</div><div class="grid">'+rows+'</div></div><div class="used">'+[...used].map(([v,r])=>'<b class="c'+r+'">'+esc(v)+'</b>').join('')+'</div><div class="legend"><span style="color:#51e4ac">■ 위치 일치</span><span style="color:#ffcc59">■ 다른 위치</span><span>■ 없음 또는 초과</span></div>'
  if(p.end&&p.celebrate)win(p.end,p.solution,p.reward,p.end==='정답!')
  }
  el.innerHTML='<div class="scene">'+head+content+overlay+'</div>'

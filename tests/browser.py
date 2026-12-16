@@ -16,6 +16,8 @@ with sync_playwright() as pw:
   h.fill('#guess','연습문자');h.click('#submit')
   h.wait_for_function("!document.querySelector('#guess').disabled")
   assert a.locator('.tile.c2').count()==3
+  assert a.locator('.matched span').all_text_contents()==['연','습','문','']
+  assert h.locator('.matched span').all_text_contents()==['연','습','문','']
   h.fill('#guess','연습문제');h.click('#submit');a.wait_for_selector('.win')
   h.click('[data-v="scores"]')
   a.wait_for_selector('.rank');assert a.get_by_text('0점',exact=True).count()==10
@@ -29,6 +31,7 @@ with sync_playwright() as pw:
   assert a.locator('canvas').evaluate('''c=>{const d=c.getContext('2d').getImageData(0,0,1800,1800).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]===255&&d[i+1]===255&&d[i+2]===255)n++;return n>500}''')
   assert '연습문제' not in a.inner_text('body')
   h.click('[data-tab="1"]');h.fill('#words','가방\nhello');h.click('#set')
+  assert not a.locator('.matched .c2').count()
   h.click('#draw');h.wait_for_timeout(6600)
   assert h.is_enabled('#guess'),errors
   h.fill('#guess','방방');h.click('#submit');h.wait_for_timeout(1000)
