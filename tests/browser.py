@@ -49,6 +49,9 @@ with sync_playwright() as pw:
   assert '87점' in h.inner_text('#info')
   assert h.evaluate("JSON.parse(localStorage.getItem('sit.orbit.v1')).awards")==[87,50,40,30,20,10]
   h.click('#draw');h.wait_for_timeout(7700);assert h.is_enabled('#guess') and h.inner_text('#status')=='직접 입력'
+  assert '1명' in h.inner_text('#draw')
+  h.click('#restartWheel')
+  assert '2명' in h.inner_text('#draw') and '87점' in h.inner_text('#info')
   h.click('#timer');h.wait_for_timeout(1500);assert h.is_enabled('#guess')
   h.fill('#guess','hello');h.click('#submit');a.wait_for_selector('.win');assert 'hello' in a.inner_text('body')
   assert not errors,errors

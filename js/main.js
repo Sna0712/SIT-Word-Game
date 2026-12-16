@@ -51,6 +51,7 @@ function render(flip=false,celebrate=true){
  $('timer').disabled=lock
  $('timer').textContent=s.until?'시간 중지':'시간 시작'
  $('sound').textContent=s.sound?'소리 켬':'소리 끔'
+ $('restartWheel').disabled=lock
  $('draw').disabled=lock||!!s.end||!pool().length
  $('submit').disabled=$('guess').disabled=lock||!!s.end
  $('undo').disabled=lock||!undo
@@ -77,6 +78,17 @@ $('open').onclick=()=>{
 }
 $('sound').onclick=()=>{s.sound=!s.sound;$('sound').textContent=s.sound?'소리 켬':'소리 끔';save();song(690)}
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{s.view=b.dataset.v;render(false,false)})
+function restartWheel(){
+ if(lock||!confirm('룰렛을 처음부터 다시 시작할까요? 이전 당첨자는 다시 추첨 대상에 포함되고, 현재 추첨 차례는 취소됩니다. 제외 설정, 점수, 추리판과 진행 기록은 유지됩니다.'))return false
+ s.drawn=[]
+ if(s.current){s.current=null;s.until=0;s.manual=0}
+ if(undo?.current){undo.current=null;undo.timed=false;undo.manual=0}
+ log('룰렛 초기화 · '+pool().length+'명')
+ render()
+ notify('룰렛 초기화 완료 · 추첨 대상 '+pool().length+'명')
+ return true
+}
+$('restartWheel').onclick=restartWheel
 $('draw').onclick=()=>{
  if(lock||s.end)return
  let list=pool();if(!list.length)return
@@ -162,7 +174,7 @@ function manage(i){
  })
  act('append',()=>{s.people.push(...roster($('names').value));update()})
  act('replace',()=>{let a=roster($('names').value);if(confirm('명단 전체와 추첨 대상을 교체할까요?')){s.people=a;s.current=null;s.until=0;s.drawn=[];update()}})
- act('clear',()=>{if(confirm('이전 당첨자를 다시 추첨 대상에 포함할까요? 진행 기록은 유지됩니다.')){s.drawn=[];update()}})
+ act('clear',restartWheel)
  }else if(i===1){
  ed.innerHTML='<p>한 줄에 정답 하나씩 원하는 순서로 적으세요. 공백을 무시하며 영문은 대소문자를 구분하지 않습니다. 최대 32칸입니다.</p><textarea id="words" rows="10"></textarea><div class="row"><select id="mode"><option>음절</option><option>자모</option></select><label>시작 번호 <input type="number" min="1" id="start" value="'+(s.q+1)+'"></label><button class="save" id="set">문제 적용</button></div>'
  $('words').value=s.qs.join('\n');$('mode').value=s.mode
