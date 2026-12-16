@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id),key='sit.orbit.v1',channel=typeof BroadcastChannel==='function'?new BroadcastChannel('sit-orbit-v1'):null
 let popup,ac,spin=null,lock=false,undo=null,tab=0,noticeTimer
-function fresh(){return {version:1,people:Array.from({length:69},(_,i)=>({name:'참가'+String(i+1).padStart(2,'0'),id:uniqueId(),team:i%10+1,off:false})),qs:['연습문제','ORBIT'],q:0,mode:'음절',seconds:0,limit:0,points:5,repeat:false,sound:true,scores:Array(10).fill(0),rows:[],drawn:[],log:[],current:null,until:0,end:'',reward:'',view:'board'}}
+function fresh(){return {version:1,people:Array.from({length:69},(_,i)=>({name:'참가'+String(i+1).padStart(2,'0'),id:uniqueId(),team:i%10+1,off:false})),qs:['연습문제','ORBIT'],q:0,mode:'음절',seconds:0,limit:0,points:6,repeat:false,sound:true,scores:Array(10).fill(0),rows:[],drawn:[],log:[],current:null,until:0,end:'',reward:'',view:'board'}}
+function award(attempts){return Math.max(1,6-attempts)}
 let s=fresh()
 try{if(localStorage.getItem(key))s=validate(JSON.parse(localStorage.getItem(key)))}catch{alert('기존 저장 데이터를 읽을 수 없습니다. 저장소 설정을 확인하세요.')}
 if(s.view==='wheel'&&!s.current)s.view='board'
@@ -37,7 +38,7 @@ function render(flip=false,celebrate=true){
  if(!flip)save();display(packet(flip,celebrate))
  $('num').textContent='문제 '+(s.q+1)+' / '+s.qs.length
  $('answer').textContent=s.qs[s.q]
- $('info').textContent=s.mode+' · '+target().length+'칸 · '+s.points+'점 · '+(s.seconds?s.seconds+'초':'시간 무제한')
+ $('info').textContent=s.mode+' · '+target().length+'칸 · '+(s.end?'종료':(s.rows.length+1)+'차 '+award(s.rows.length)+'점')+' · '+(s.seconds?s.seconds+'초':'시간 무제한')
  $('status').textContent=spin?'추첨 중…':s.end|| (s.current?label(s.current):'직접 입력')
  $('draw').textContent=spin?'추첨 중…':(s.current?'다시 추첨':'룰렛 돌리기')+' · '+pool().length+'명'
  let opt=teamSelect.querySelector('[value="auto"]')
@@ -96,13 +97,13 @@ $('guessform').onsubmit=e=>{
  let g=units($('guess').value,s.mode)
  if(g.length!==target().length)return alert(target().length+'칸에 맞춰 입력하세요.')
  let r=judge(target(),g),p=s.current,team=p?.team||s.manual||0,who=speaker(),win=r.every(x=>x===2)
- undo={current:p,manual:s.manual||0,team,timed:!!s.until,index:s.rows.length,bonus:win?s.points:0}
+ undo={current:p,manual:s.manual||0,team,timed:!!s.until,index:s.rows.length,bonus:win?award(s.rows.length):0}
  s.rows.push({g,r});s.manual=0;s.until=0;s.current=null;s.view='board';lock=true
  log(who+' · '+g.join('')+' '+r.map(x=>['⬛','🟨','🟩'][x]).join(''))
  $('guess').value='';render(true)
  r.forEach((x,i)=>song([250,440,620][x],.19,.105*i))
  setTimeout(()=>{
- if(win){if(team)s.scores[team-1]+=s.points;finish('정답!',team?who+'  +'+s.points+'점':'');cheer()}
+ if(win){if(team)s.scores[team-1]+=undo.bonus;finish('정답!',team?who+'  +'+undo.bonus+'점':'');cheer()}
  else if(s.limit&&s.rows.length>=s.limit)finish('기회 소진')
  lock=false;render();if(!s.end)$('guess').focus()
  },500+105*g.length)
@@ -184,11 +185,11 @@ function manage(i){
  act('reset',()=>{if(confirm('명단과 문제를 유지하고 점수, 기록, 추첨 내역을 초기화할까요?')){resetRound();s.q=0;s.drawn=[];s.log=[];s.scores.fill(0);endEdit()}})
  act('erase',()=>{if(confirm('명단과 정답을 포함한 모든 내용을 예시로 되돌릴까요?')){s=fresh();resetRound();endEdit()}})
  }else{
- ed.innerHTML='<p>직접 진행은 시간 시작 버튼으로, 추첨은 당첨자 발표 후 자동으로 시간을 잽니다. 시간 초과 시 차례만 종료됩니다. 시간과 횟수는 0이면 무제한입니다.</p>'+['seconds','limit','points'].map((id,j)=>'<div class="row">'+['개인 제한 시간(초)','문제당 최대 시도','정답 점수'][j]+'<input type="number" min="0" id="'+id+'" value="'+s[id]+'"></div>').join('')+'<label><input type="checkbox" id="repeat" '+(s.repeat?'checked':'')+'> 중복 추첨 허용</label><div class="row"><button id="full">진행자 전체 화면</button><button id="settings" class="save">저장</button></div><p>관객 창은 더블클릭하면 전체 화면으로 전환됩니다.</p>'
+ ed.innerHTML='<p>직접 진행은 시간 시작 버튼으로, 추첨은 당첨자 발표 후 자동으로 시간을 잽니다. 시간 초과 시 차례만 종료됩니다. 시간과 횟수는 0이면 무제한입니다.</p><p>문제별 배점은 6 → 5 → 4 → 3 → 2 → 1점입니다. 6회부터 1점을 유지합니다.</p>'+['seconds','limit'].map((id,j)=>'<div class="row">'+['개인 제한 시간(초)','문제당 최대 시도'][j]+'<input type="number" min="0" id="'+id+'" value="'+s[id]+'"></div>').join('')+'<label><input type="checkbox" id="repeat" '+(s.repeat?'checked':'')+'> 중복 추첨 허용</label><div class="row"><button id="full">진행자 전체 화면</button><button id="settings" class="save">저장</button></div><p>관객 창은 더블클릭하면 전체 화면으로 전환됩니다.</p>'
  act('full',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
  act('settings',()=>{
  let x={...s,repeat:$('repeat').checked}
- for(let id of ['seconds','limit','points'])x[id]=$(id).valueAsNumber
+ for(let id of ['seconds','limit'])x[id]=$(id).valueAsNumber
  if(x.limit&&x.limit<=s.rows.length&&!s.end)throw Error('현재 시도 횟수보다 크게 설정하세요.')
  validate(x);if((x.current||x.until)&&x.seconds!==s.seconds)x.until=x.seconds?Date.now()+x.seconds*1000:0;s=x;endEdit()
  })

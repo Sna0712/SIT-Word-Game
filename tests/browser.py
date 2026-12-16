@@ -21,7 +21,7 @@ with sync_playwright() as pw:
   a.wait_for_selector('.rank');assert a.get_by_text('0점',exact=True).count()==10
   h.click('#undo');h.select_option('#team','7')
   h.fill('#guess','연습문제');h.click('#submit');a.wait_for_selector('.win')
-  assert '7조' in a.inner_text('body')
+  assert '7조' in a.inner_text('body') and '+5점' in a.inner_text('body')
   h.click('#undo');h.click('[data-v="scores"]')
   a.wait_for_selector('.rank');assert a.get_by_text('0점',exact=True).count()==10
   h.click('[data-v="wheel"]')
@@ -35,7 +35,7 @@ with sync_playwright() as pw:
   assert a.locator('.c2.tile').count()==1 and a.locator('.c0.tile').count()==1,errors
   h.click('#undo');h.fill('#guess','가방');h.click('#submit');h.wait_for_timeout(1200)
   assert '정답!' in a.inner_text('body'),errors
-  h.click('[data-v="scores"]');assert '5점' in a.inner_text('body')
+  h.click('[data-v="scores"]');assert '6점' in a.inner_text('body')
   h.click('#next');h.reload();assert h.inner_text('#answer')=='hello'
   a.close()
   with h.expect_popup() as reopened:h.click('#open')
